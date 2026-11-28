@@ -21,8 +21,8 @@ alpha-blending = linear-corrected
 # buttons, like kitty's hide_window_decorations yes.
 macos-titlebar-style = hidden
 confirm-close-surface = false
-background-opacity = 0.6
-background-blur = 40
+background-opacity = 0.5
+background-blur = 20
 # kitty's cursor_trail 1 is reproduced by the cursor_tail shader vendored from
 # sahaj-b/cursor-shaders (MIT); see ghostty/shaders/cursor_tail.glsl.
 custom-shader = shaders/cursor_tail.glsl
