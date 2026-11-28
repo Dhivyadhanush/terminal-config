@@ -32,15 +32,11 @@ custom-shader-animation = true
 # kitty's visual_bell_duration has no Ghostty equivalent; bell-features below
 # keeps the border flash and dock attention instead.
 
-# Aesthetics - our custom dhanuz-everforest theme (Everforest Dark, corrected).
-# Files live in ~/.config/ghostty/themes; `theme = Everforest Dark Med` switches
-# back to the stock built-in palette.
-theme = dhanuz-everforest
-# Cursor colour is set here, not only in the theme, so it survives theme
-# swaps. Orange = Everforest orange. Alternatives:
-#   orange #e69875 | green #a7c080 | aqua #83c092 | grey #d3c6aa
-cursor-color = #e69875
-cursor-text = #232a2e
+# Aesthetics - one generated theme, driven by terminal-config/theme.
+# `theme set NAME` rewrites themes/dhanuz (palette + cursor + selection) and
+# themes/dhanuz.kdl for zellij, so both always agree. Cursor colours live in
+# the palette file, not here.
+theme = dhanuz
 # Avoid a hard contrast floor that could crush intentional dim text, but stop
 # foreground/background from becoming unreadable.
 minimum-contrast = 1.1

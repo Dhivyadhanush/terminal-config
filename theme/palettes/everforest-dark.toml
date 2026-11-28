@@ -1,0 +1,33 @@
+name = "Everforest Dark"
+slug = "everforest-dark"
+appearance = "dark"
+
+[colors]
+background = "#232a2e"
+foreground = "#d3c6aa"
+cursor = "#e69875"
+cursor_text = "#232a2e"
+selection_background = "#475258"
+selection_foreground = "#d3c6aa"
+
+[ansi]
+black = "#7a8478"
+red = "#e67e80"
+green = "#a7c080"
+yellow = "#dbbc7f"
+blue = "#7fbbb3"
+magenta = "#d699b6"
+cyan = "#83c092"
+white = "#f2efdf"
+bright_black = "#a6b0a0"
+bright_red = "#fa6b66"
+bright_green = "#8da101"
+bright_yellow = "#dfa000"
+bright_blue = "#4ba3d3"
+bright_magenta = "#df69ba"
+bright_cyan = "#35a77c"
+bright_white = "#fffbef"
+
+[zellij]
+accent = "green"
+highlight = "yellow"

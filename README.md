@@ -112,6 +112,30 @@ Tested paths: apt, pacman and macOS.
 - `background-blur` in the Ghostty config only works on compositors that support it (KDE Plasma yes, GNOME no).
 - **Zellij sessions** are named: `zellij attach -c work`. Detach with `Ctrl-o` then `d`; list with `zellij ls`.
 
+## Themes — one file, every app
+
+The palette lives in exactly one place: `theme/palettes/<name>.toml`. Generating
+writes both terminal themes from it, so Ghostty, Zellij, Neovim and OpenCode can
+never drift apart:
+
+```bash
+theme list            # every palette (16 colours + bg/fg each)
+theme set dracula     # repoint theme/current, regenerate, reload live sessions
+theme show            # what's active
+theme preview         # HTML gallery of all palettes
+theme edit            # edit the active palette, then: theme set <name>
+```
+
+- `ghostty/themes/dhanuz` — generated ANSI palette, cursor, selection.
+- `zellij/themes/dhanuz.kdl` — generated UI theme. Pane/table/list backgrounds
+  are `0` (terminal default), so Ghostty's opacity and blur show through.
+- Neovim's DIVI reads the terminal palette (`use_terminal_theme = true`) and
+  OpenCode uses `theme.name = "system"`, so both follow with no extra files.
+
+`theme set` also touches Ghostty's config (triggers a reload) and runs
+`zellij action set-dark-theme` on every live session, so a switch lands without
+restarting anything.
+
 ## macOS
 
 `./install-macos.sh` does the Homebrew equivalent of the Linux script, links the same configs, and applies the Amethyst external-display shortcuts when Amethyst is installed:

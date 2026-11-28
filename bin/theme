@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+#
+# theme — one switch for the whole terminal stack.
+#
+#   theme                 show the active palette
+#   theme list            list palettes (16 colours + bg/fg each)
+#   theme set NAME        switch palette, regenerate, reload Ghostty + Zellij
+#   theme edit [NAME]     open the palette file in $EDITOR
+#   theme preview [FILE]  write an HTML gallery of every palette
+#
+# Palettes live in terminal-config/theme/palettes/NAME.toml. The generated
+# files (ghostty/themes/dhanuz, zellij/themes/dhanuz.kdl) are never edited by
+# hand; everything reads from theme/current.
+
+set -euo pipefail
+
+REPO="$(python3 -c 'import os,sys; print(os.path.dirname(os.path.dirname(os.path.realpath(sys.argv[1]))))' "${BASH_SOURCE[0]}")"
+GEN="$REPO/theme/generate.py"
+PAL="$REPO/theme/palettes"
+CUR="$REPO/theme/current"
+EDITOR="${EDITOR:-nvim}"
+
+if [ -t 1 ]; then B=$'\033[1m'; D=$'\033[2m'; G=$'\033[32m'; Y=$'\033[33m'; N=$'\033[0m'
+else B=''; D=''; G=''; Y=''; N=''; fi
+
+die() { printf '%s✗%s %s\n' "$Y" "$N" "$*" >&2; exit 1; }
+
+slug_of() { readlink "$CUR" | sed 's|palettes/||; s|\.toml$||'; }
+
+field() { grep -m1 "^$1 = " "$2" | sed 's/.*"\(.*\)"/\1/'; }
+
+cmd_list() {
+  local current; current="$(slug_of)"
+  printf '%s%-22s %-22s %-6s %s%s\n' "$B" SLUG NAME MODE "" "$N"
+  for f in "$PAL"/*.toml; do
+    local s n a mark
+    s="$(basename "$f" .toml)"; n="$(field name "$f")"; a="$(field appearance "$f")"
+    mark="  "; [ "$s" = "$current" ] && mark="${G}* ${N}"
+    printf '%s%-22s %-22s %-6s\n' "$mark" "$s" "$n" "$a"
+  done
+}
+
+cmd_show() {
+  local s; s="$(slug_of)"
+  printf '%s%s%s  %s(%s)%s\n' "$B" "$(field name "$PAL/$s.toml")" "$N" "$D" "$s" "$N"
+  printf '  %s\n' "$PAL/$s.toml"
+}
+
+reload_ghostty() {
+  # Ghostty watches its config; a touch is enough to make it re-read the theme.
+  touch "$HOME/.config/ghostty/config" 2>/dev/null || true
+}
+
+reload_zellij() {
+  command -v zellij >/dev/null 2>&1 || return 0
+  local sessions s
+  sessions="$(zellij list-sessions 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | grep -v EXITED | sed 's/ \[Created.*//' || true)"
+  [ -n "$sessions" ] || return 0
+  while IFS= read -r s; do
+    [ -n "$s" ] || continue
+    env -u ZELLIJ -u ZELLIJ_SESSION_ID -u ZELLIJ_PANE_ID \
+        ZELLIJ_SESSION_NAME="$s" zellij action set-dark-theme >/dev/null 2>&1 \
+      && printf '  %s✓%s %s\n' "$G" "$N" "reloaded zellij: $s" \
+      || printf '  %s!%s %s\n' "$Y" "$N" "could not reload zellij: $s"
+  done <<< "$sessions"
+}
+
+cmd_set() {
+  local name="${1:-}"
+  [ -n "$name" ] || die "usage: theme set NAME   (see: theme list)"
+  [ -f "$PAL/$name.toml" ] || die "unknown palette: $name"
+  ln -sfn "palettes/$name.toml" "$CUR"
+  python3 "$GEN" >/dev/null
+  printf '%s→%s %s\n' "$B" "$N" "$(field name "$PAL/$name.toml")"
+  printf '  %s✓%s ghostty theme written\n' "$G" "$N"
+  printf '  %s✓%s zellij theme written\n' "$G" "$N"
+  reload_ghostty
+  reload_zellij
+  printf '%sDone.%s New shells and the reloaded sessions use it now.\n' "$B" "$N"
+}
+
+case "${1:-show}" in
+  show)     cmd_show ;;
+  list|ls)  cmd_list ;;
+  set)      shift; cmd_set "${1:-}" ;;
+  edit)     shift; f="$PAL/${1:-$(slug_of)}.toml"; [ -f "$f" ] || die "no such palette"; exec "$EDITOR" "$f" ;;
+  preview)  shift; python3 "$GEN" --preview "${1:-$REPO/theme/preview.html}" >/dev/null; echo "wrote ${1:-$REPO/theme/preview.html}" ;;
+  -h|--help|help)
+            sed -n '2,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
+  *)        die "unknown command: $1 (try: theme help)" ;;
+esac
