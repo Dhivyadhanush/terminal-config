@@ -61,8 +61,10 @@ if [ "$DRY" = 1 ]; then
   warn "DRY_RUN=1 — skipping oh-my-zsh and plugins"
 else
   if [ ! -d "$HOME/.oh-my-zsh" ]; then
+    # Trust assumption: upstream installer fetched from master with no pinned
+    # checksum — integrity rests on TLS plus trusting github.com/ohmyzsh.
     RUNZSH=no CHSH=no KEEP_ZSHRC=yes \
-      sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" \
+      sh -c "$(curl -fsSL --proto '=https' --tlsv1.2 https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" \
       || warn "oh-my-zsh install failed"
     ok "oh-my-zsh installed"
   else
