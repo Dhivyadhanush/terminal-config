@@ -31,17 +31,22 @@
     "volume": 0.6
   },
   "keybinds": {
-    "session.tab.select.1": "ctrl+1,<leader>1",
-    "session.tab.select.2": "ctrl+2,<leader>2",
-    "session.tab.select.3": "ctrl+3,<leader>3",
-    "session.tab.select.4": "ctrl+4,<leader>4",
-    "session.tab.select.5": "ctrl+5,<leader>5",
-    "session.tab.select.6": "ctrl+6,<leader>6",
-    "session.tab.select.7": "ctrl+7,<leader>7",
-    "session.tab.select.8": "ctrl+8,<leader>8",
-    "session.tab.select.9": "ctrl+9,<leader>9",
-    "session.tab.select.10": "ctrl+0,<leader>0",
-    "session.tab.next": "ctrl+tab",
-    "session.tab.previous": "ctrl+shift+tab"
+    "session.tab.select.1": "alt+shift+1,alt+!,ctrl+1,<leader>1",
+    "session.tab.select.2": "alt+shift+2,alt+@,ctrl+2,<leader>2",
+    "session.tab.select.3": "alt+shift+3,alt+#,ctrl+3,<leader>3",
+    "session.tab.select.4": "alt+shift+4,alt+$,ctrl+4,<leader>4",
+    "session.tab.select.5": "alt+shift+5,alt+%,ctrl+5,<leader>5",
+    "session.tab.select.6": "alt+shift+6,alt+^,ctrl+6,<leader>6",
+    "session.tab.select.7": "alt+shift+7,alt+&,ctrl+7,<leader>7",
+    "session.tab.select.8": "alt+shift+8,alt+*,ctrl+8,<leader>8",
+    "session.tab.select.9": "alt+shift+9,alt+(,ctrl+9,<leader>9",
+    "session.tab.select.10": "alt+shift+0,alt+),ctrl+0,<leader>0",
+    "session.tab.next": "home,ctrl+tab",
+    "session.tab.previous": "shift+home,ctrl+shift+tab",
+    "session.tab.close": "alt+shift+l",
+    "session.first": "ctrl+g,alt+home",
+    "open.menu": "ctrl+o",
+    "session.pin.toggle": "ctrl+f",
+    "location.reload": "f12"
   }
 }

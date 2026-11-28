@@ -34,7 +34,7 @@ Then open a new terminal window. Both scripts are safe to re-run.
 | 4 | Ensures a modern fzf (Ctrl-R history, Ctrl-T files) |
 | 5 | Installs the Departure Mono Nerd Font |
 | 6 | Installs Zellij (package, musl binary, or Homebrew) |
-| 7 | **Symlinks** the configs into `~/.zshrc`, `~/.config/{nvim,ghostty,zellij,fd}` |
+| 7 | **Symlinks** the configs into `~/.zshrc`, `~/.config/{nvim,ghostty,zellij,fd}`, and OpenCode CLI settings |
 | 8 | Installs Ghostty (macOS cask / Arch package; elsewhere tells you where to get it) |
 | 9 | Reminds you to `chsh` if zsh isn't your login shell |
 
@@ -49,6 +49,7 @@ nvim/                 -> ~/.config/nvim     (DIVI: a full Neovim IDE, see nvim/R
 ghostty/              -> ~/.config/ghostty   (config + theme + shader)
 zellij/config.kdl     -> ~/.config/zellij/config.kdl
 fd/ignore             -> ~/.config/fd/ignore (keeps pickers fast by skipping Library/, node_modules/, …)
+opencode/cli.json     -> ~/.config/opencode/cli.json (OpenCode TUI keybinds and settings)
 bin/update            -> ~/.local/bin/update (one-command Homebrew maintenance)
 bin/brewup            -> ~/.local/bin/brewup (the script behind `update`)
 ```
@@ -113,7 +114,7 @@ Tested paths: apt, pacman and macOS.
 
 ## macOS
 
-`./install-macos.sh` does the Homebrew equivalent of the Linux script and links the same configs:
+`./install-macos.sh` does the Homebrew equivalent of the Linux script, links the same configs, and applies the Amethyst external-display shortcuts when Amethyst is installed:
 
 ```bash
 brew install neovim ripgrep fd fzf tree glow eza zellij

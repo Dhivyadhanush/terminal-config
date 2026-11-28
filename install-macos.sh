@@ -107,6 +107,7 @@ link "$REPO/nvim"           "$HOME/.config/nvim"
 link "$REPO/ghostty"        "$HOME/.config/ghostty"
 link "$REPO/zellij"         "$HOME/.config/zellij"
 link "$REPO/fd"             "$HOME/.config/fd"
+link "$REPO/opencode/cli.json" "$HOME/.config/opencode/cli.json"
 
 # maintenance scripts (`update`, `brewup`)
 mkdir -p "$HOME/.local/bin"
@@ -114,7 +115,15 @@ for f in brewup update; do
   link "$REPO/bin/$f" "$HOME/.local/bin/$f"
 done
 
-# ---------- 5. login shell ----------
+# ---------- 5. Amethyst ----------
+step "Amethyst display shortcuts"
+if [ -d "/Applications/Amethyst.app" ]; then
+  "$REPO/amethyst/apply.sh"
+else
+  warn "Amethyst not installed — skipping display shortcuts"
+fi
+
+# ---------- 6. login shell ----------
 step "Login shell"
 case "${SHELL:-}" in
   *zsh) ok "zsh is already your login shell" ;;
