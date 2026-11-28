@@ -6,3 +6,6 @@
 *.bak
 *.bak-*
 config.kdl.bak*
+
+# Local OpenCode service credentials
+opencode/service.json
