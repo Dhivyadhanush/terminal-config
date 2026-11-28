@@ -18,6 +18,18 @@ STAMP="$(date +%Y%m%d-%H%M%S)"
 BACKUP="$HOME/.dotfiles-backup-$STAMP"
 DRY="${DRY_RUN:-0}"
 
+# ---------- pinned downloads (version + sha256) ----------
+# The oh-my-zsh installer is pinned to a commit and verified against a
+# hardcoded SHA-256 before it runs.
+#
+# To bump the pin:
+#   1. set OMZ_COMMIT to a new full 40-char commit SHA on ohmyzsh master,
+#   2. download tools/install.sh at that commit,
+#   3. run `shasum -a 256 install.sh`,
+#   4. paste the digest into OMZ_INSTALL_SHA.
+OMZ_COMMIT="44a5decbc48c4f1885c754eb2044d09a466e4187"
+OMZ_INSTALL_SHA="3f9f1b6269deddc51cdcab2a689f54821e6e62c24401f970de4bfafad328b2ef"
+
 # ---------- output ----------
 if [ -t 1 ]; then
   B=$'\033[1m'; DIM=$'\033[2m'; G=$'\033[32m'; Y=$'\033[33m'; R=$'\033[31m'; C=$'\033[36m'; N=$'\033[0m'
@@ -61,12 +73,24 @@ if [ "$DRY" = 1 ]; then
   warn "DRY_RUN=1 — skipping oh-my-zsh and plugins"
 else
   if [ ! -d "$HOME/.oh-my-zsh" ]; then
-    # Trust assumption: upstream installer fetched from master with no pinned
-    # checksum — integrity rests on TLS plus trusting github.com/ohmyzsh.
-    RUNZSH=no CHSH=no KEEP_ZSHRC=yes \
-      sh -c "$(curl -fsSL --proto '=https' --tlsv1.2 https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" \
-      || warn "oh-my-zsh install failed"
-    ok "oh-my-zsh installed"
+    OMZ_TMP="$(mktemp)"
+    OMZ_URL="https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/$OMZ_COMMIT/tools/install.sh"
+    if ! curl -fsSL --proto '=https' --tlsv1.2 "$OMZ_URL" -o "$OMZ_TMP"; then
+      rm -f "$OMZ_TMP"
+      die "oh-my-zsh installer download failed — check your network"
+    fi
+    OMZ_ACTUAL="$(shasum -a 256 "$OMZ_TMP" | awk '{print $1}')"
+    if [ "$OMZ_ACTUAL" != "$OMZ_INSTALL_SHA" ]; then
+      rm -f "$OMZ_TMP"
+      die "oh-my-zsh installer checksum mismatch at $OMZ_COMMIT (expected $OMZ_INSTALL_SHA, got $OMZ_ACTUAL) — refusing to run"
+    fi
+    if ! RUNZSH=no CHSH=no KEEP_ZSHRC=yes sh "$OMZ_TMP"; then
+      rm -f "$OMZ_TMP"
+      warn "oh-my-zsh install failed"
+    else
+      ok "oh-my-zsh installed ($OMZ_COMMIT, installer sha256 verified)"
+    fi
+    rm -f "$OMZ_TMP"
   else
     ok "oh-my-zsh already present"
   fi

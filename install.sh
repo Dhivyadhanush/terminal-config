@@ -15,6 +15,29 @@ STAMP="$(date +%Y%m%d-%H%M%S)"
 BACKUP="$HOME/.dotfiles-backup-$STAMP"
 FONTS_DIR="$HOME/.local/share/fonts"
 
+# ---------- pinned downloads (version + sha256) ----------
+# Every downloaded release asset below is pinned to an exact version and
+# verified against a hardcoded SHA-256 before it is used.
+#
+# To bump a pin:
+#   1. set the new version/tag (and commit, for oh-my-zsh),
+#   2. download the new asset,
+#   3. run `sha256sum <asset>` on Linux (or `shasum -a 256 <asset>` on macOS),
+#   4. paste the digest next to the version.
+NVIM_VERSION="v0.12.6"
+NVIM_SHA_X86_64="b644d034746aed32f4e918be9fc6147408ce4ecd360fedd7130da543c35f29fb"
+NVIM_SHA_ARM64="8efcec73cea1cebcd3a19da0bc782c0c6d95da7ae6006902a9d93b5ac9efe1c2"
+
+ZELLIJ_VERSION="v0.46.1"
+ZELLIJ_SHA_X86_64="1633211357c236053b51d1ae6415c23f7ff71aaae8e087315e499ceca1b17fa4"
+ZELLIJ_SHA_ARM64="5371af1eae34a22da0fdc0a2d4c4bff648e3e75345adb341f14d93d678487c5c"
+
+FONT_VERSION="v3.5.1"
+FONT_SHA="a49e33d74093541c26f48cfb94f3db7bcf9f4d6c975cb0de34dd3a25bb4e4993"
+
+OMZ_COMMIT="44a5decbc48c4f1885c754eb2044d09a466e4187"
+OMZ_INSTALL_SHA="3f9f1b6269deddc51cdcab2a689f54821e6e62c24401f970de4bfafad328b2ef"
+
 # ---------- output ----------
 if [ -t 1 ]; then
   B=$'\033[1m'; DIM=$'\033[2m'; G=$'\033[32m'; Y=$'\033[33m'; R=$'\033[31m'; C=$'\033[36m'; N=$'\033[0m'
@@ -116,21 +139,23 @@ if [ "$need_nvim" -eq 1 ]; then
     ok "neovim $(nvim_ver) installed from packages"
   else
     case "$ARCH" in
-      x86_64)         NVIM_ASSET=nvim-linux-x86_64.appimage ;;
-      aarch64|arm64)  NVIM_ASSET=nvim-linux-arm64.appimage ;;
+      x86_64)         NVIM_ASSET=nvim-linux-x86_64.appimage; NVIM_SHA="$NVIM_SHA_X86_64" ;;
+      aarch64|arm64)  NVIM_ASSET=nvim-linux-arm64.appimage;    NVIM_SHA="$NVIM_SHA_ARM64" ;;
       *) die "Unsupported architecture for the Neovim AppImage: $ARCH" ;;
     esac
     mkdir -p "$HOME/.local/bin"
-    # Neovim's "latest" release publishes no .sha256sum asset, so this download
-    # cannot be checksum-verified here. Pin a version and verify manually if you
-    # need integrity guarantees.
-    curl -fL --proto '=https' --tlsv1.2 \
-      "https://github.com/neovim/neovim/releases/latest/download/$NVIM_ASSET" \
-      -o "$HOME/.local/bin/nvim"
-    warn "Neovim AppImage is NOT checksum-verified (upstream publishes no .sha256sum for 'latest'); pin a version if you need integrity verification"
-    chmod +x "$HOME/.local/bin/nvim"
-    if ver_ge "$(nvim_ver "$HOME/.local/bin/nvim")" 0.10; then
-      ok "neovim $(nvim_ver "$HOME/.local/bin/nvim") installed to ~/.local/bin/nvim (AppImage)"
+    NVIM_DEST="$HOME/.local/bin/nvim"
+    NVIM_URL="https://github.com/neovim/neovim/releases/download/$NVIM_VERSION/$NVIM_ASSET"
+    curl -fL --proto '=https' --tlsv1.2 "$NVIM_URL" -o "$NVIM_DEST" \
+      || die "Neovim download failed — check your network"
+    NVIM_ACTUAL="$(sha256sum "$NVIM_DEST" | awk '{print $1}')"
+    if [ "$NVIM_ACTUAL" != "$NVIM_SHA" ]; then
+      rm -f "$NVIM_DEST"
+      die "Neovim checksum mismatch for $NVIM_ASSET (expected $NVIM_SHA, got $NVIM_ACTUAL) — download removed"
+    fi
+    chmod +x "$NVIM_DEST"
+    if ver_ge "$(nvim_ver "$NVIM_DEST")" 0.10; then
+      ok "neovim $(nvim_ver "$NVIM_DEST") installed to ~/.local/bin/nvim (AppImage, sha256 verified)"
     else
       die "Neovim install failed — check your network, or install it manually"
     fi
@@ -141,12 +166,23 @@ fi
 # ---------- 3. shell ----------
 step "zsh + oh-my-zsh"
 if [ ! -d "$HOME/.oh-my-zsh" ]; then
-  # Trust assumption: the oh-my-zsh installer is fetched from the upstream
-  # master branch with no pinned checksum, so its integrity rests on TLS plus
-  # trusting github.com/ohmyzsh at install time.
-  RUNZSH=no CHSH=no KEEP_ZSHRC=yes \
-    sh -c "$(curl -fsSL --proto '=https' --tlsv1.2 https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
-  ok "oh-my-zsh installed"
+  OMZ_TMP="$(mktemp)"
+  OMZ_URL="https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/$OMZ_COMMIT/tools/install.sh"
+  if ! curl -fsSL --proto '=https' --tlsv1.2 "$OMZ_URL" -o "$OMZ_TMP"; then
+    rm -f "$OMZ_TMP"
+    die "oh-my-zsh installer download failed — check your network"
+  fi
+  OMZ_ACTUAL="$(sha256sum "$OMZ_TMP" | awk '{print $1}')"
+  if [ "$OMZ_ACTUAL" != "$OMZ_INSTALL_SHA" ]; then
+    rm -f "$OMZ_TMP"
+    die "oh-my-zsh installer checksum mismatch at $OMZ_COMMIT (expected $OMZ_INSTALL_SHA, got $OMZ_ACTUAL) — refusing to run"
+  fi
+  if ! RUNZSH=no CHSH=no KEEP_ZSHRC=yes sh "$OMZ_TMP"; then
+    rm -f "$OMZ_TMP"
+    die "oh-my-zsh install failed"
+  fi
+  rm -f "$OMZ_TMP"
+  ok "oh-my-zsh installed ($OMZ_COMMIT, installer sha256 verified)"
 else
   ok "oh-my-zsh already present"
 fi
@@ -186,15 +222,20 @@ fi
 # ---------- 5. font ----------
 step "Departure Mono Nerd Font"
 mkdir -p "$FONTS_DIR/DepartureMono"
-# Trust assumption: the Nerd Fonts "latest" release zip has no pinned checksum,
-# so integrity rests on TLS plus trusting the ryanoasis/nerd-fonts release.
-if curl -fL --proto '=https' --tlsv1.2 \
-     "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/DepartureMono.zip" \
-     -o /tmp/DepartureMono.zip; then
-  unzip -o -q /tmp/DepartureMono.zip -d "$FONTS_DIR/DepartureMono"
+FONT_TMP="$(mktemp)"
+FONT_URL="https://github.com/ryanoasis/nerd-fonts/releases/download/$FONT_VERSION/DepartureMono.zip"
+if curl -fL --proto '=https' --tlsv1.2 "$FONT_URL" -o "$FONT_TMP"; then
+  FONT_ACTUAL="$(sha256sum "$FONT_TMP" | awk '{print $1}')"
+  if [ "$FONT_ACTUAL" != "$FONT_SHA" ]; then
+    rm -f "$FONT_TMP"
+    die "font checksum mismatch for DepartureMono.zip (expected $FONT_SHA, got $FONT_ACTUAL) — refusing to extract"
+  fi
+  unzip -o -q "$FONT_TMP" -d "$FONTS_DIR/DepartureMono"
+  rm -f "$FONT_TMP"
   fc-cache -f >/dev/null
-  ok "font installed ($(find "$FONTS_DIR/DepartureMono" -name '*.otf' -o -name '*.ttf' | wc -l | tr -d ' ') files)"
+  ok "font installed ($(find "$FONTS_DIR/DepartureMono" -name '*.otf' -o -name '*.ttf' | wc -l | tr -d ' ') files, sha256 verified)"
 else
+  rm -f "$FONT_TMP"
   warn "font download failed — install it manually from github.com/ryanoasis/nerd-fonts/releases"
 fi
 
@@ -205,45 +246,30 @@ if ! command -v zellij >/dev/null 2>&1; then
 fi
 if ! command -v zellij >/dev/null 2>&1; then
   case "$ARCH" in
-    x86_64)        ZJ=zellij-x86_64-unknown-linux-musl ;;
-    aarch64|arm64) ZJ=zellij-aarch64-unknown-linux-musl ;;
+    x86_64)        ZJ=zellij-x86_64-unknown-linux-musl; ZJ_SHA="$ZELLIJ_SHA_X86_64" ;;
+    aarch64|arm64) ZJ=zellij-aarch64-unknown-linux-musl; ZJ_SHA="$ZELLIJ_SHA_ARM64" ;;
   esac
   if [ -n "${ZJ:-}" ]; then
     mkdir -p "$HOME/.local/bin"
     ZJ_TMP="$(mktemp -d)"
-    ZJ_BASE="https://github.com/zellij-org/zellij/releases/latest/download"
-    # Upstream publishes "$ZJ.sha256sum", but it hashes the `zellij` binary
-    # inside the tarball (target/<triple>/release/zellij), not the tarball
-    # itself. So we extract into a private temp dir and verify the binary's
-    # sha256 before installing it; a mismatch aborts without touching
-    # ~/.local/bin.
+    ZJ_URL="https://github.com/zellij-org/zellij/releases/download/$ZELLIJ_VERSION/$ZJ.tar.gz"
     if ! curl -fL --proto '=https' --tlsv1.2 \
-        "$ZJ_BASE/$ZJ.tar.gz" -o "$ZJ_TMP/$ZJ.tar.gz"; then
+        "$ZJ_URL" -o "$ZJ_TMP/$ZJ.tar.gz"; then
       rm -rf "$ZJ_TMP"
       die "zellij download failed — check your network"
     fi
-    if ! curl -fL --proto '=https' --tlsv1.2 \
-        "$ZJ_BASE/$ZJ.sha256sum" -o "$ZJ_TMP/$ZJ.sha256sum"; then
+    ZJ_ACTUAL="$(sha256sum "$ZJ_TMP/$ZJ.tar.gz" | awk '{print $1}')"
+    if [ "$ZJ_ACTUAL" != "$ZJ_SHA" ]; then
       rm -rf "$ZJ_TMP"
-      die "zellij checksum download failed ($ZJ.sha256sum) — refusing to extract"
-    fi
-    ZJ_EXPECTED="$(awk 'NR==1 {print $1}' "$ZJ_TMP/$ZJ.sha256sum")"
-    if ! printf '%s\n' "$ZJ_EXPECTED" | grep -Eq '^[0-9a-f]{64}$'; then
-      rm -rf "$ZJ_TMP"
-      die "zellij checksum file is malformed — refusing to extract"
+      die "zellij tarball checksum mismatch for $ZJ (expected $ZJ_SHA, got $ZJ_ACTUAL) — refusing to extract"
     fi
     if ! tar -xzf "$ZJ_TMP/$ZJ.tar.gz" -C "$ZJ_TMP" zellij; then
       rm -rf "$ZJ_TMP"
       die "zellij archive could not be extracted — refusing to install"
     fi
-    ZJ_ACTUAL="$(sha256sum "$ZJ_TMP/zellij" | awk '{print $1}')"
-    if [ "$ZJ_ACTUAL" != "$ZJ_EXPECTED" ]; then
-      rm -rf "$ZJ_TMP"
-      die "zellij checksum verification failed — refusing to install $ZJ"
-    fi
     install -m 755 "$ZJ_TMP/zellij" "$HOME/.local/bin/zellij"
     rm -rf "$ZJ_TMP"
-    ok "zellij installed to ~/.local/bin (sha256 verified)"
+    ok "zellij $ZELLIJ_VERSION installed to ~/.local/bin (tarball sha256 verified)"
   fi
 fi
 command -v zellij >/dev/null 2>&1 && ok "zellij ready" || warn "zellij could not be installed"
